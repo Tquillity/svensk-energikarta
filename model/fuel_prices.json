@@ -1,0 +1,126 @@
+{
+ "unit": "TTF EUR/MWh gas (gross heating value, as traded); EU carbon EUR/t",
+ "note": "Monthly averages, read from published market reports. Derived 2025 months average 73.3 against 73.43 published for the year. Months marked own estimate are probably right within about 3 EUR/t; January and December 2026 are weaker. 3 EUR/t moves a gas plant's cost by about 1 EUR/MWh.",
+ "monthly": [
+  {
+   "month": "2025-01",
+   "ttf_eur_per_mwh": 48.4,
+   "eua_eur_per_t": 76.4
+  },
+  {
+   "month": "2025-02",
+   "ttf_eur_per_mwh": 50.1,
+   "eua_eur_per_t": 75.6
+  },
+  {
+   "month": "2025-03",
+   "ttf_eur_per_mwh": 41.7,
+   "eua_eur_per_t": 68.0
+  },
+  {
+   "month": "2025-04",
+   "ttf_eur_per_mwh": 35.3,
+   "eua_eur_per_t": 65.2
+  },
+  {
+   "month": "2025-05",
+   "ttf_eur_per_mwh": 35.3,
+   "eua_eur_per_t": 66.9
+  },
+  {
+   "month": "2025-06",
+   "ttf_eur_per_mwh": 36.7,
+   "eua_eur_per_t": 69.1
+  },
+  {
+   "month": "2025-07",
+   "ttf_eur_per_mwh": 34.0,
+   "eua_eur_per_t": 70.1
+  },
+  {
+   "month": "2025-08",
+   "ttf_eur_per_mwh": 32.7,
+   "eua_eur_per_t": 72.2
+  },
+  {
+   "month": "2025-09",
+   "ttf_eur_per_mwh": 32.3,
+   "eua_eur_per_t": 73.9
+  },
+  {
+   "month": "2025-10",
+   "ttf_eur_per_mwh": 32.0,
+   "eua_eur_per_t": 76.8
+  },
+  {
+   "month": "2025-11",
+   "ttf_eur_per_mwh": 30.8,
+   "eua_eur_per_t": 80.7
+  },
+  {
+   "month": "2025-12",
+   "ttf_eur_per_mwh": 27.6,
+   "eua_eur_per_t": 84.2
+  },
+  {
+   "month": "2026-01",
+   "ttf_eur_per_mwh": 34.2,
+   "eua_eur_per_t": 85.0
+  },
+  {
+   "month": "2026-02",
+   "ttf_eur_per_mwh": 32.4,
+   "eua_eur_per_t": 74.2
+  },
+  {
+   "month": "2026-03",
+   "ttf_eur_per_mwh": 52.9,
+   "eua_eur_per_t": 67.5
+  },
+  {
+   "month": "2026-04",
+   "ttf_eur_per_mwh": 44.9,
+   "eua_eur_per_t": 73.0
+  },
+  {
+   "month": "2026-05",
+   "ttf_eur_per_mwh": 47.3,
+   "eua_eur_per_t": 75.3
+  },
+  {
+   "month": "2026-06",
+   "ttf_eur_per_mwh": 44.9,
+   "eua_eur_per_t": 78.0
+  },
+  {
+   "month": "2026-07",
+   "ttf_eur_per_mwh": 54.0,
+   "eua_eur_per_t": 80.4
+  },
+  {
+   "month": "2026-08",
+   "ttf_eur_per_mwh": 62.1,
+   "eua_eur_per_t": 81.6
+  },
+  {
+   "month": "2026-09",
+   "ttf_eur_per_mwh": 75.3,
+   "eua_eur_per_t": 85.14
+  },
+  {
+   "month": "2026-10",
+   "ttf_eur_per_mwh": 86.8,
+   "eua_eur_per_t": 86.5
+  },
+  {
+   "month": "2026-11",
+   "ttf_eur_per_mwh": 87.5,
+   "eua_eur_per_t": 84.8
+  },
+  {
+   "month": "2026-12",
+   "ttf_eur_per_mwh": 73.0,
+   "eua_eur_per_t": 84.0
+  }
+ ]
+}

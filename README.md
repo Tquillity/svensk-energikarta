@@ -26,6 +26,7 @@ npm run smoke      # opens every page in both languages, needs Playwright and a 
 | `content/lang/sv/` | Swedish texts, one file per page, keyed by the English text. `scripts.mjs` covers the charts and `data.json` the list of heavy users |
 | `content/lang/site.json` | Title, description and footer in both languages |
 | `site/` | Chart scripts, styles, pictures and data |
+| `model/` | The price model behind the estimates, in Python |
 | `scripts/build.mjs` | Builds both languages. It stops if a text has no Swedish version |
 | `scripts/import_artifact.py` | Brings in new versions of the pages from the original working document |
 
@@ -35,7 +36,7 @@ In Swedish texts, `<1>…</1>` marks a link or bold text from the English origin
 
 ## How sure are the numbers?
 
-The prices are real. What a change *would have done* to them is a model estimate, and each page says how it was tested and what is missing. They are not forecasts. The analysis was made with the help of AI, so check a figure against its source before relying on it. The scripts behind the price model are being cleaned up and will be added here.
+The prices are real. What a change *would have done* to them is a model estimate, and each page says how it was tested and what is missing. They are not forecasts. The analysis was made with the help of AI, so check a figure against its source before relying on it. The price model is in [`model/`](model/), without its input data, which belongs to others.
 
 ## Data and credits
 

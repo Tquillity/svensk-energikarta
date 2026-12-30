@@ -1,2 +1,5 @@
 dist/
 node_modules/
+model/data/
+model/out/
+__pycache__/
