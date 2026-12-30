@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..'), at = (...p) => path.join(r
 const read = (...p) => fs.readFileSync(at(...p), 'utf8');
 const URL_ = process.env.SITE_URL ?? 'https://swedish-energy-map.vercel.app';
 const REPO = 'https://github.com/Tquillity/swedish-energy-map';
-const problems = [];
+const problems = [], reused = {};
 
 // Swedish texts, by English segment. When only the numbers in a text have changed, the old translation is reused with the new ones.
 const memory = {}, byShape = {};
@@ -32,7 +32,7 @@ function sv(key) {
       if (!(k in swap)) { ok = false; return n; }
       seen.add(k); return swap[k];
     })).join('');
-    if (ok && Object.keys(swap).every(k => seen.has(k) || swap[k] === k)) return out;
+    if (ok && Object.keys(swap).every(k => seen.has(k) || swap[k] === k)) return reused[key] = out;
   }
   problems.push(`No Swedish text for: ${key}`);
   return key;
@@ -110,6 +110,8 @@ function must(f, code, from, to) {
   if (!code.includes(from)) problems.push(`${f}: not found in the code: ${from}`);
   return code.replace(from, () => to);
 }
+// Texts whose numbers were filled in automatically: read them through, then run scripts/tidy_texts.mjs with this file to keep them.
+if (process.env.REUSED) fs.writeFileSync(process.env.REUSED, JSON.stringify(reused, null, 1));
 if (problems.length) {
   console.error([...new Set(problems)].join('\n') + `\n${new Set(problems).size} problems`);
   process.exit(1);
