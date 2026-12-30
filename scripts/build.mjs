@@ -101,6 +101,11 @@ ${body}
 </body></html>
 `);
 }
+put('404.html', `<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sidan finns inte</title><link rel="stylesheet" href="/assets/style.css"></head><body>
+<main><section class="band sea"><h1>Sidan finns inte</h1><p><a href="/">Till Svensk energikarta</a></p><p lang="en">This page does not exist. <a href="/en/">Go to the Swedish Energy Map</a></p></section></main>
+</body></html>
+`);
 function must(f, code, from, to) {
   if (!code.includes(from)) problems.push(`${f}: not found in the code: ${from}`);
   return code.replace(from, () => to);
