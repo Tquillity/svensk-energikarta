@@ -8,7 +8,7 @@ import svScripts from '../content/lang/sv/scripts.mjs';
 const root = path.resolve(import.meta.dirname, '..'), at = (...p) => path.join(root, ...p);
 const read = (...p) => fs.readFileSync(at(...p), 'utf8');
 const URL_ = process.env.SITE_URL ?? 'https://swedish-energy-map.vercel.app';
-const REPO = 'https://github.com/Tquillity/swedish-energy-map';
+const REPO = 'https://github.com/Tquillity/svensk-energikarta';
 const problems = [], reused = {};
 
 // Swedish texts, by English segment. When only the numbers in a text have changed, the old translation is reused with the new ones.
