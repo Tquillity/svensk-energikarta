@@ -1,0 +1,12 @@
+{
+  "name": "swedish-energy-map",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "python3 -m http.server 4173 -d dist",
+    "smoke": "node tests/smoke.cjs"
+  }
+}

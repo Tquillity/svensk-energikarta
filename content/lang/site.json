@@ -1,0 +1,18 @@
+{
+ "sv": {
+  "name": "Svensk energikarta", "title": "Svensk energikarta: vad kan få ner elpriset i södra Sverige?",
+  "description": "Elpriserna i södra Sverige timme för timme 2025 och 2026, och vad batterier, kärnkraft, vindkraft, gas, ledningar och nya regler skulle ha gjort med dem.",
+  "other": "In English",
+  "foot": ["Svensk energikarta är ett öppet projekt. <a href=\"{repo}\">Koden, texterna och beräkningarna finns på GitHub</a> under licensen AGPL-3.0. Rättelser är välkomna.",
+   "Data: priser från <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> och ENTSO-E, produktion och förbrukning från <a href=\"https://opendata.esett.com\">eSett</a>, statistik och kommungränser från SCB. Data tillhör källorna och omfattas inte av projektets licens.",
+   "Analysen är gjord med hjälp av AI. Modellresultaten är uppskattningar, inte prognoser."]
+ },
+ "en": {
+  "name": "Swedish Energy Map", "title": "Swedish Energy Map: what could bring down power prices in southern Sweden?",
+  "description": "Power prices in southern Sweden hour by hour in 2025 and 2026, and what batteries, nuclear, wind, gas, power lines and new rules would have done to them.",
+  "other": "På svenska",
+  "foot": ["Swedish Energy Map is an open project. <a href=\"{repo}\">The code, texts and calculations are on GitHub</a> under the AGPL-3.0 licence. Corrections are welcome.",
+   "Data: prices from <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> and ENTSO-E, production and consumption from <a href=\"https://opendata.esett.com\">eSett</a>, statistics and municipal boundaries from Statistics Sweden (SCB). The data belongs to its sources and is not covered by the project's licence.",
+   "The analysis was made with the help of AI. Model results are estimates, not forecasts."]
+ }
+}

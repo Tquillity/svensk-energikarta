@@ -1,0 +1,28 @@
+/* "Heavy users in SE4" tab. Colours come from the variables in index.html. */
+#users .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,44px);align-items:start}
+#users .mapbox{position:sticky;top:16px}
+#users .mapbox svg{height:auto}
+#users path{stroke:var(--sea);stroke-width:1.5;fill:var(--night)}
+#users path.SE4{fill:var(--bg)}
+#users path.split{fill:url(#hatch)}
+#users .m{cursor:pointer}
+#users .m circle{fill:var(--hot);fill-opacity:.8;stroke:var(--bg);stroke-width:2}
+#users .m.own circle{fill:var(--hydro)}
+#users .m text{fill:var(--ink);font:800 21px Overpass,Arial,sans-serif;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+#users .m.on circle{stroke:var(--ink);stroke-width:5;fill-opacity:1}
+#users ol{list-style:none;margin:0;padding:0}
+#users li.u{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px;padding:11px 8px;border-block-end:1px solid var(--line);cursor:pointer}
+#users li.u.on{background:var(--night)}
+#users li.u>b:first-child{font-weight:800}
+#users .val{font-weight:800;white-space:nowrap;text-align:end}.val small{font-weight:600}
+#users .bars{grid-column:2/-1;display:flex;height:12px;margin-block:4px 5px}
+#users .bars i{height:100%}#users .bars i:last-child{border-radius:0 3px 3px 0}
+.k-buy{background:var(--hot)}.k-own{background:var(--hydro)}.k-na{background:var(--other)}
+#users li.u p{grid-column:2/-1;margin:0;font-size:14px;line-height:1.4;color:var(--soft)}
+#users .tag{color:var(--ink);font-weight:600}
+#users .city{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;padding-block:9px;align-items:center}
+#users .city .bars{grid-column:auto;height:22px;margin:0;align-items:center;font-weight:600;font-size:15px;white-space:nowrap}
+#users .city .bars i+span{margin-inline-start:8px}
+#users dl.un{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(24px,4vw,56px);margin-block:16px 0}
+#users dl.un dt{font-weight:800}#users dl.un dd{margin:0;max-width:60ch;font-size:15px}
+@media(max-width:860px){#users .split,#users dl.un{grid-template-columns:minmax(0,1fr)}#users .mapbox{position:static}#users .m text{font-size:27px}}

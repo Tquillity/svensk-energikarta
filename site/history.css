@@ -1,0 +1,5 @@
+/* The wide "How we got here" card on the start page. */
+.card.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 clamp(20px,3vw,40px);align-items:center;padding-block:0;padding-inline-start:0;overflow:hidden}
+.card.wide img{width:100%;height:100%;margin:0;border-radius:6px 0 0 6px}.card.wide>div{padding-block:22px}.card.wide dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.card.wide{grid-template-columns:minmax(0,1fr);padding-inline:0}.card.wide img{border-radius:6px 6px 0 0}.card.wide>div{padding:18px clamp(16px,2.4vw,30px) 22px}.card.wide dl{grid-template-columns:minmax(0,1fr)}}
+.card.wide dl div{justify-content:flex-end}
