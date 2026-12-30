@@ -34,7 +34,7 @@ The input data is **not included**, because it belongs to others and the terms f
 |---|---|---|
 | `X.pkl` | `prepare_data.py RAWDIR data/X.pkl` | See below |
 | `open-reactors-availability.pkl` | `umm_download.py`, then `umm_rebuild.py` | Nord Pool outage messages |
-| `sweden-hourly-electricity-2025-2026.csv` | No script here yet | elprisetjustnu.se and eSett Open Data. The site's `se1.csv` to `se4.csv` hold the same hours in fewer columns |
+| `sweden-hourly-electricity-2025-2026.csv` | `python3 ../scripts/fetch_prices.py` | elprisetjustnu.se and eSett Open Data |
 
 `prepare_data.py` reads these JSON files from `RAWDIR`, one per year. There is no download script for them yet:
 

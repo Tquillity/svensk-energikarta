@@ -77,7 +77,7 @@ for (const lang of ['sv', 'en']) {
     let c = read('site', f);
     if (lang === 'sv') c = script(f, c);
     // Data files live under /assets, and the list of heavy users has one copy per language.
-    if (f === 'prices.js') c = must(f, c, "fetch(a+'.csv')", "fetch('/assets/'+a+'.csv')");
+    if (f === 'prices.js') c = must(f, c, "get('prices.json')", "get('/assets/prices.json')");
     if (f === 'users.js') c = must(f, c, 'fetch(f)', `fetch('/assets/'+(f==='se4-users.json'?'${lang}/':'')+f)`);
     code += c + '\n';
   }

@@ -241,12 +241,13 @@
 <div class="bar" style="margin-block:8px 14px"><div class="day"><button id="prev" aria-label="Previous day">‹</button><label for="date">Date<input type="date" id="date" min="2025-01-01" max="2026-12-27"></label><button id="next" aria-label="Next day">›</button></div></div>
 <div class="chart" id="cDay" role="img" aria-label="Hourly prices for the chosen day"></div><p class="note" id="dayN"></p></div>
 </div>
-<details id="dayD" open><summary>Every hour of that day, with energy sources</summary><div class="scroll"><table id="dayT"></table></div></details>
+<details id="dayD" open><summary>That day's energy sources</summary><div class="scroll"><table id="dayT"></table></div></details>
 </section>
 <section class="band sea">
 <h2>Where the numbers come from</h2>
 <ul class="src">
 <li>Prices are day-ahead spot prices from <a href="https://www.elprisetjustnu.se/elpris-api">elprisetjustnu.se</a>, which takes them from the European grid operators' platform ENTSO-E. They leave out energy tax, VAT, grid fees and supplier mark-up.</li>
+<li>This site holds only averages. When you ask to see a day hour by hour, your browser fetches that day from elprisetjustnu.se.</li>
 <li>Prices have been set every 15 minutes since 1 October 2025. Those are averaged to whole hours here, so the sharpest quarter-hour peaks are higher than shown.</li>
 <li>Production and consumption are measured values from <a href="https://opendata.esett.com/">eSett</a>, which settles the Nordic power market for the grid operators. They run to 25 December 2026, and recent weeks may still be revised.</li>
 <li>For January to October 2025, the hydro, nuclear and wind totals match <a href="https://www.scb.se/en/finding-statistics/statistics-by-subject-area/energy/energy-supply-and-use/monthly-electricity-statistics-including-switches-of-electricity-supplier/pong/tables-and-graphs/electricity-supply-2025">Statistics Sweden</a>. Solar comes out about a third lower and thermal less than half, most likely because power that homes and factories make and use themselves is not in the hourly data.</li>
