@@ -1,18 +1,18 @@
 {
  "sv": {
   "name": "Svensk energikarta", "title": "Svensk energikarta: vad kan få ner elpriset i södra Sverige?",
-  "description": "Elpriserna i södra Sverige timme för timme 2025 och 2026, och vad batterier, kärnkraft, vindkraft, gas, ledningar och nya regler skulle ha gjort med dem.",
+  "description": "Elpriserna i södra Sverige timme för timme 2025 och 2026, och hur batterier, kärnkraft, vindkraft, gaskraft, kraftledningar och nya regler skulle ha påverkat dem.",
   "other": "In English",
   "foot": ["Svensk energikarta är ett öppet projekt. <a href=\"{repo}\">Koden, texterna och beräkningarna finns på GitHub</a> under licensen AGPL-3.0. Rättelser är välkomna.",
-   "Data: priser från <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> och ENTSO-E, produktion och förbrukning från <a href=\"https://opendata.esett.com\">eSett</a>, statistik och kommungränser från SCB. Data tillhör källorna och omfattas inte av projektets licens.",
+   "Data: priser från <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> och ENTSO-E, produktion och förbrukning från <a href=\"https://opendata.esett.com\">eSett</a>, europeiska marknadsdata från <a href=\"https://api.energy-charts.info\">Energy-Charts / Fraunhofer ISE</a> (CC BY 4.0), temperaturer från <a href=\"https://www.smhi.se/data\">SMHI</a> (CC BY 4.0), avställningsmeddelanden från <a href=\"https://umm.nordpoolgroup.com\">Nord Pool UMM</a>, danska data från <a href=\"https://www.energidataservice.dk\">Energinet</a>, överföringsgränser från <a href=\"https://publicationtool.jao.eu/nordic/\">JAO</a> samt statistik och kommungränser från SCB (CC0). Data tillhör källorna och omfattas inte av projektets licens. Typsnitt: Overpass (<a href=\"/assets/fonts/OFL.txt\">SIL OFL 1.1</a>).",
    "Analysen är gjord med hjälp av AI. Modellresultaten är uppskattningar, inte prognoser."]
  },
  "en": {
   "name": "Swedish Energy Map", "title": "Swedish Energy Map: what could bring down power prices in southern Sweden?",
-  "description": "Power prices in southern Sweden hour by hour in 2025 and 2026, and what batteries, nuclear, wind, gas, power lines and new rules would have done to them.",
+  "description": "Power prices in southern Sweden hour by hour in 2025 and 2026, and what batteries, nuclear, wind, gas power, power lines and new rules would have done to them.",
   "other": "På svenska",
   "foot": ["Swedish Energy Map is an open project. <a href=\"{repo}\">The code, texts and calculations are on GitHub</a> under the AGPL-3.0 licence. Corrections are welcome.",
-   "Data: prices from <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> and ENTSO-E, production and consumption from <a href=\"https://opendata.esett.com\">eSett</a>, statistics and municipal boundaries from Statistics Sweden (SCB). The data belongs to its sources and is not covered by the project's licence.",
+   "Data: prices from <a href=\"https://www.elprisetjustnu.se\">elprisetjustnu.se</a> and ENTSO-E, production and consumption from <a href=\"https://opendata.esett.com\">eSett</a>, European market data from <a href=\"https://api.energy-charts.info\">Energy-Charts / Fraunhofer ISE</a> (CC BY 4.0), temperatures from <a href=\"https://www.smhi.se/data\">SMHI</a> (CC BY 4.0), reactor outage notices from <a href=\"https://umm.nordpoolgroup.com\">Nord Pool UMM</a>, Danish data from <a href=\"https://www.energidataservice.dk\">Energinet</a>, flow-based limits from <a href=\"https://publicationtool.jao.eu/nordic/\">JAO</a>, and statistics and municipal boundaries from Statistics Sweden (SCB, CC0). The data belongs to its sources and is not covered by the project's licence. Typeface: Overpass (<a href=\"/assets/fonts/OFL.txt\">SIL OFL 1.1</a>).",
    "The analysis was made with the help of AI. Model results are estimates, not forecasts."]
  }
 }
