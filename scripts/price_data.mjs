@@ -41,10 +41,11 @@ for (const a of ['se1', 'se2', 'se3', 'se4']) {
     for (const r of [...Y, { p: 0 }]) if (r.p > 200) run++; else if (run) { o.runs[[4, 12, 24, Infinity].findIndex(m => run <= m)] += run; run = 0; }
   }
   const days = Object.values(group(R));
-  out.areas[a] = { ...years, days: days.map(d => { const g = d[0].g && d.at(-1).g; return [r2(avg(d.map(r => r.p))), ...g ? [...total(d), Math.round(d.reduce((t, r) => t + r.c, 0))] : []]; }) };
+  out.areas[a] = { ...years, days: days.map(d => { const g = d.every(r => r.g); return [r2(avg(d.map(r => r.p))), ...g ? [...total(d), Math.round(d.reduce((t, r) => t + r.c, 0))] : []]; }) };
   if (a === 'se4') se4 = R;
 }
 const D = group(se4), keys = Object.keys(D), P = k => D[k].map(r => r.p);
+out.to = keys.at(-1);
 out.long = keys.filter(k => k >= '2026-10-01').map(k => [k, ...[avg(P(k)), Math.min(...P(k)), Math.max(...P(k))].map(r2)]);
 out.weeks = [];
 for (let i = keys.findIndex(k => new Date(k + 'T12:00Z').getUTCDay() === 1); i + 7 <= keys.length; i += 7) {

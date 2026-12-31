@@ -64,10 +64,14 @@ with open(out / 'sweden-hourly-electricity-2025-2026.csv', 'w', newline='') as f
             if not q:
                 sys.exit(f'No price for {z} at {h}')
             seconds = sum(x[0] for x in q)
+            if seconds <= 0:
+                sys.exit(f'Zero-duration price intervals for {z} at {h}')
+            if abs(seconds - 3600) > 1:
+                print(f'Warning: {z} at {h} covers {seconds:.0f}s (expected 3600s)', file=sys.stderr)
             sek, eur = (sum(x[0] * x[i] for x in q) / seconds for i in (1, 2))
             row = [f'{h:%Y-%m-%dT%H:%MZ}', h.astimezone(tz).isoformat(timespec='minutes'), z, round(sek, 5), round(eur, 5)]
-            if (z, h) in made and (z, h) in used and sum(made[z, h][k] for k in KINDS) > 0:
-                g = [made[z, h][k] for k in KINDS]
+            g = [made[z, h].get(k) or 0.0 for k in KINDS] if (z, h) in made else None
+            if g is not None and (z, h) in used and used[z, h] is not None and sum(g) > 0:
                 t, six = sum(g), [g[0], g[1], g[2] + g[3], g[4], g[5], g[6] + g[7]]
                 full.writerow(row + [round(x, 2) for x in g] + [round(t, 2), round(used[z, h], 2)] + [round(100 * x / t, 1) for x in six])
                 small[z].append(f'{sek * 100:.2f},' + ','.join(f'{x:.0f}' for x in six) + f',{used[z, h]:.0f}')

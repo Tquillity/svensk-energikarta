@@ -1,6 +1,6 @@
 {
  "unit": "TTF EUR/MWh gas (gross heating value, as traded); EU carbon EUR/t",
- "note": "Monthly averages, read from published market reports. Derived 2025 months average 73.3 against 73.43 published for the year. Months marked own estimate are probably right within about 3 EUR/t; January and December 2026 are weaker. 3 EUR/t moves a gas plant's cost by about 1 EUR/MWh.",
+ "note": "Monthly averages compiled from published market reports and own estimates where monthly reports were unavailable (probably within about 3 EUR/t; January and December 2026 are weaker). Derived 2025 EUA months average 73.3 against 73.43 published for the year. 3 EUR/t moves a gas plant's cost by about 1 EUR/MWh.",
  "monthly": [
   {
    "month": "2025-01",

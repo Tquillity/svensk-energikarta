@@ -4,12 +4,11 @@ from concurrent.futures import ProcessPoolExecutor
 X=m.X
 W={z:X['w_'+z].values for z in('SE1','SE2','SE3','SE4','DK1','DK2')};W['DE']=X.de_w.values
 mm=lambda a:pd.Series(a).groupby(m.mon).transform('mean').values
+s=sum(W[z] for z in W if z[:2]=='SE');o=sum(W[z] for z in W if z[:2]!='SE')
 C={'none':({},{}),'SE3+1':({'SE3':1},{}),'SE4+1':({'SE4':1},{}),'SE3+1.785':({'SE3':1.785},{}),'SE4 3.5 offshore':({'SE4':W['SE4']/W['SE4'].mean()*3.5*.49},{}),
 'flat wind':({z:mm(a)-a for z,a in W.items()},dict(water_iters=1)),
 '2xSE':({z:W[z] for z in W if z[:2]=='SE'},{}),'2xall':(W,{}),
-'extreme':({**{z:W[z] for z in W if z[:2]=='SE'}},{})}
-s=sum(W[z] for z in W if z[:2]=='SE');o=sum(W[z] for z in W if z[:2]!='SE')
-C['extreme']=({z:W[z]*(1+o.mean()/s.mean()) for z in W if z[:2]=='SE'},{})
+'extreme':({z:W[z]*(1+o.mean()/s.mean()) for z in W if z[:2]=='SE'},{})}
 def f(k):
     t=time.time();r=m.run(*C[k][:1],**C[k][1]);return k,r,time.time()-t
 if __name__=='__main__':
