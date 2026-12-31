@@ -10,6 +10,11 @@ const draw=()=>{const el=$('cReal'),W=el.clientWidth;if(!W)return;const h=300,l=
 el.innerHTML=`<svg height="${h}" viewBox="0 0 ${W} ${h}">`+[0,50,100,150,200].map(v=>`<line x1="${l}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')+
 P.map((v,i)=>`<rect x="${l+i*w+1}" width="${Math.max(2,w-2)}" y="${y(v)}" height="${y(0)-y(v)}" rx="2" fill="var(--${i>20?'hot':'other'})"/>`+(i%5===0?`<text x="${l+i*w+w/2}" y="290" text-anchor="middle">${2000+i}</text>`:'')).join('')+
 `<text class="b" x="${l+22.5*w}" y="${y(179.3)-8}" text-anchor="middle">179</text></svg><div class="tip" hidden></div>`;
-const t=el.querySelector('.tip');el.onpointermove=el.onpointerdown=e=>{const i=Math.floor((e.clientX-el.getBoundingClientRect().left-l)/w);if(i<0||i>=P.length)return t.hidden=true;t.innerHTML=`<b>${2000+i}</b><br>${Math.round(P[i])} öre`;t.hidden=false;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,l+i*w+w+6))+'px'};el.onpointerleave=()=>t.hidden=true};
+const t=el.querySelector('.tip');let ki=-1;
+const showAt=i=>{if(i<0||i>=P.length){t.hidden=true;return}ki=i;t.innerHTML=`<b>${2000+i}</b><br>${Math.round(P[i])} öre`;t.hidden=false;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,l+i*w+w+6))+'px'};
+el.tabIndex=0;
+el.onpointermove=el.onpointerdown=e=>showAt(Math.floor((e.clientX-el.getBoundingClientRect().left-l)/w));
+el.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();showAt(Math.min(P.length-1,ki<0?0:ki+1))}else if(e.key==='ArrowLeft'){e.preventDefault();showAt(Math.max(0,ki<0?P.length-1:ki-1))}else if(e.key==='Escape')t.hidden=true};
+el.onpointerleave=el.onblur=()=>t.hidden=true};
 new ResizeObserver(draw).observe($('cReal'));
 }

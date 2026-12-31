@@ -1,6 +1,7 @@
-:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123846);--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#eaf2ee);--soft:light-dark(#4a5a62,#a5b8be);--line:light-dark(#d9dccd,#28404b);--night:light-dark(#e6ebe6,#16303c);--hot:light-dark(#d6127e,#f05aa6);--old:light-dark(#a8551b,#d99a68);
---hydro:light-dark(#257de0,#338ced);--nuclear:light-dark(#f47230,#e76624);--wind:light-dark(#00b894,#00a888);--solar:light-dark(#f2a600,#d28e05);--thermal:light-dark(#ee7fac,#e24d8b);--other:light-dark(#8b969a,#7d8b91)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--sea:#bfe3ee;--bg:#fbfbf2;--ink:#13242e;--soft:#4a5a62;--line:#d9dccd;--night:#e6ebe6;--hot:#d6127e;--old:#a8551b;--chrome:#13242e;--chrome-ink:#fbfbf2;
+--hydro:#257de0;--nuclear:#d65616;--wind:#00876c;--solar:#b87800;--thermal:#d64584;--other:#6a767a}
+@media(prefers-color-scheme:dark){:root{--sea:#123846;--bg:#0d1c24;--ink:#eaf2ee;--soft:#a5b8be;--line:#28404b;--night:#16303c;--hot:#f05aa6;--old:#d99a68;--chrome:#071218;--chrome-ink:#eaf2ee;
+--hydro:#338ced;--nuclear:#e76624;--wind:#00a888;--solar:#d28e05;--thermal:#e24d8b;--other:#8c9ba1}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
@@ -25,6 +26,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 8px;padding:0;list-style:none}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-inline-end:6px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
 .rows{display:grid;gap:12px;margin-block:14px}.rows>div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center;font-size:15px;line-height:1.25}
+.rows.wide>div{grid-template-columns:minmax(0,17em) minmax(0,1fr)}
+@media(max-width:600px){.rows.wide>div{grid-template-columns:minmax(0,1fr);gap:4px}}
 .rows b{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}.rows b i{height:22px;background:var(--wind);border-radius:0 4px 4px 0;flex:none}.rows.hot b i{background:var(--hot)}
 .day{display:flex;gap:8px;align-items:end}.day label{font-size:14px;font-weight:600}.day input{display:block;font:16px Overpass,Arial,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
 .day button,summary{min-height:44px}.day button{min-width:44px;padding:0 12px;font:600 16px Overpass,Arial,sans-serif;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}.day button:disabled{opacity:.4;cursor:default}

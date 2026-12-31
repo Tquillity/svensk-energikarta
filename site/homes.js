@@ -15,10 +15,13 @@ el.innerHTML=`<svg height="312" viewBox="0 0 ${W} 312" role="img" aria-label="Va
 [0,10,20,30,40,50].map(v=>`<text x="${x(v)}" y="290" text-anchor="middle">${v}</text>`).join('')+`<text x="${x(25)}" y="309" text-anchor="middle">Billion kr spent</text>`+
 `<line class="cur" y1="20" y2="270" stroke="var(--soft)" visibility="hidden"/>`+
 lines.map(([n,c,d])=>`<polyline fill="none" stroke="var(--${c})" stroke-width="3" stroke-linejoin="round" points="${d.map((v,i)=>x(spent[i])+','+y(v)).join(' ')}"/><text class="b" x="${x(50)+10}" y="${y(d.at(-1))+4}">${n}</text>`).join('')+'</svg><div class="tip" hidden></div>';
-const cur=el.querySelector('.cur'),tip=el.querySelector('.tip');
-el.onpointermove=e=>{const v=(e.clientX-el.getBoundingClientRect().left-34)/(W-150)*50;let i=0;spent.forEach((s,k)=>{if(Math.abs(s-v)<Math.abs(spent[i]-v))i=k});
-cur.setAttribute('x1',x(spent[i]));cur.setAttribute('x2',x(spent[i]));cur.setAttribute('visibility','visible');tip.hidden=false;
+const cur=el.querySelector('.cur'),tip=el.querySelector('.tip');let ki=-1;
+const showAt=i=>{ki=i;cur.setAttribute('x1',x(spent[i]));cur.setAttribute('x2',x(spent[i]));cur.setAttribute('visibility','visible');tip.hidden=false;
 tip.innerHTML=`<b>${spent[i]} billion kr spent</b>`+lines.map(([n,,d])=>`<br>${n} ${d[i].toFixed(2)}`).join('');tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x(spent[i])+12))+'px'};
-el.onpointerleave=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true}};
+const hide=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true};
+el.tabIndex=0;
+el.onpointermove=el.onpointerdown=e=>{const v=(e.clientX-el.getBoundingClientRect().left-34)/(W-150)*50;let i=0;spent.forEach((s,k)=>{if(Math.abs(s-v)<Math.abs(spent[i]-v))i=k});showAt(i)};
+el.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();showAt(Math.min(spent.length-1,ki<0?0:ki+1))}else if(e.key==='ArrowLeft'){e.preventDefault();showAt(Math.max(0,ki<0?spent.length-1:ki-1))}else if(e.key==='Escape')hide()};
+el.onpointerleave=el.onblur=hide};
 const homesRo=new ResizeObserver(draw);homesRo.observe($('cHomeMoney'));
 }
