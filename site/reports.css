@@ -1,8 +1,8 @@
 /* Tab bar, and the Overview, Tesla batteries, Battery study and History tabs. Colours come from index.html. */
 main[hidden],.tabs[hidden]{display:none}
-.tabs{display:flex;gap:4px;padding:10px max(5vw,16px) 0;background:var(--ink);overflow-x:auto;position:relative}
-.tabs a{flex:none;color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;min-height:44px;border-radius:6px 6px 0 0}
-.tabs a[aria-current]{background:var(--sea);color:var(--ink)}
+.tabs{display:flex;gap:4px;padding:10px max(5vw,16px) 0;background:var(--chrome);overflow-x:auto;position:relative}
+.tabs a{flex:none;color:var(--chrome-ink);text-decoration:none;font-weight:600;padding:10px 16px;min-height:44px;border-radius:6px 6px 0 0}
+.tabs a[aria-current="page"]{background:var(--sea);color:var(--ink)}
 .tabs a:focus-visible{outline-offset:-4px}
 .jump{display:flex;gap:0 18px;flex-wrap:wrap;font-weight:600}.jump a{padding-block:8px}
 .doc section.part{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:8px clamp(24px,4vw,56px);padding-block:clamp(24px,3vw,40px);border-block-start:1px solid var(--line)}

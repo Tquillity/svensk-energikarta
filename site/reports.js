@@ -1,14 +1,21 @@
 // Switches between the start page, cards and tabs, and draws the charts in the Overview, Battery study, Back-test and History tabs.
 {
-const $=i=>document.getElementById(i),navs=[...document.querySelectorAll('.tabs')];
+const $=i=>document.getElementById(i),navs=[...document.querySelectorAll('.tabs')],baseTitle=document.title;
+let curMain=null,startY=0;
 // The hash is a tab name, or the id of a heading inside a tab.
-const show=()=>{const t=$(location.hash.slice(1)),m=t?.closest('main')||$('start');
+const show=(init)=>{
+if(curMain==='start')startY=scrollY;
+const t=$(location.hash.slice(1)),m=t?.closest('main')||$('start');
 for(const x of document.querySelectorAll('main'))x.hidden=x!==m;
 // The first tab bar with a tab for this page shows. A .home link only leads up a level, so it doesn't count.
 const nav=navs.find(n=>n.querySelector(`a[href="#${m.id}"]:not(.home)`));
-for(const n of navs){n.hidden=n!==nav;for(const a of n.children){const on=a.hash==='#'+m.id;a.toggleAttribute('aria-current',on);if(on)n.scrollLeft=a.offsetLeft-90}}
-if(t&&t!==m)t.scrollIntoView();else scrollTo(0,0)};
-addEventListener('hashchange',show);show();
+for(const n of navs){n.hidden=n!==nav;for(const a of n.children){const on=a.hash==='#'+m.id;if(on){a.setAttribute('aria-current','page');n.scrollLeft=a.offsetLeft-90}else a.removeAttribute('aria-current')}}
+const h1=m.querySelector('h1')?.textContent?.trim();
+document.title=m.id==='start'||!h1?baseTitle:`${h1} — ${document.querySelector('.site .name')?.textContent||baseTitle}`;
+if(t&&t!==m)t.scrollIntoView();else if(m.id==='start'&&!init)scrollTo(0,startY);else scrollTo(0,0);
+if(!init&&curMain!==m.id){m.tabIndex=-1;m.focus({preventScroll:true})}
+curMain=m.id};
+addEventListener('hashchange',()=>show(false));show(true);
 
 const bars=(id,rows,max)=>$(id).innerHTML=rows.map(([t,v,label,hot])=>`<div><span>${t}</span><b><i${hot?' class="hot"':''} style="width:${Math.max(.6,62*v/max)}%"></i><span>${label}</span></b></div>`).join('');
 bars('cSize',[['Four hours of power for Hylte',.21,'0.21 GWh',1],['Largest Tesla site found, Memphis',2.8,'about 2.8 GWh'],['One week for Hylte',8.9,'8.9 GWh'],['Never paying above 2 kr, 2025 and 2026',33,'about 33 GWh']],33);
@@ -33,7 +40,11 @@ const hours=()=>{const el=$('cHours'),W=el.clientWidth;if(!W)return;const h=300,
 el.innerHTML=`<ul class="key"><li><i style="background:var(--ink);height:3px;vertical-align:middle"></i>${N[0]}</li><li><i style="background:var(--hot);height:3px;vertical-align:middle"></i>${N[1]}</li></ul><svg height="${h}" viewBox="0 0 ${W} ${h}" role="img" aria-label="Price by hour with and without parks">`+[0,1,2,3].map(v=>`<line x1="34" x2="${x(23)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="26" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')+[0,6,12,18,23].map(i=>`<text x="${x(i)}" y="292" text-anchor="middle">${String(i).padStart(2,0)}</text>`).join('')+
 `<line class="cur" y1="20" y2="266" stroke="var(--soft)" visibility="hidden"/>`+['ink','hot'].map((c,k)=>`<polyline fill="none" stroke="var(--${c})" stroke-width="2.5" stroke-linejoin="round" points="${path(H[k])}"/>`).join('')+`<text class="b" x="${x(17)}" y="${y(3.26)-10}" text-anchor="middle">3.26</text><text class="b" x="${x(17)}" y="${y(2.91)+20}" text-anchor="middle">2.91</text><text class="b" x="${x(3)}" y="${y(2.06)-10}" text-anchor="middle">2.06</text><text class="b" x="${x(3)}" y="${y(1.91)+20}" text-anchor="middle">1.91</text></svg><div class="tip" hidden></div>`;
 const cur=el.querySelector('.cur'),tip=el.querySelector('.tip');
-el.onpointermove=e=>{const r=el.getBoundingClientRect(),i=Math.max(0,Math.min(23,Math.round((e.clientX-r.left-34)/(W-46)*23)));cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');tip.hidden=false;tip.innerHTML=`<b>${String(i).padStart(2,0)}:00</b><br>${N[0]} ${H[0][i].toFixed(2)} kr<br>${N[1]} ${H[1][i].toFixed(2)} kr`;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x(i)+12))+'px'};
-el.onpointerleave=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true}};
+let ki=-1;const showAt=i=>{ki=i;cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');tip.hidden=false;tip.innerHTML=`<b>${String(i).padStart(2,0)}:00</b><br>${N[0]} ${H[0][i].toFixed(2)} kr<br>${N[1]} ${H[1][i].toFixed(2)} kr`;tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,x(i)+12))+'px'};
+const hide=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true};
+el.tabIndex=0;
+el.onpointermove=el.onpointerdown=e=>{const r=el.getBoundingClientRect();showAt(Math.max(0,Math.min(23,Math.round((e.clientX-r.left-34)/(W-46)*23))))};
+el.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();showAt(Math.min(23,ki<0?0:ki+1))}else if(e.key==='ArrowLeft'){e.preventDefault();showAt(Math.max(0,ki<0?23:ki-1))}else if(e.key==='Escape')hide()};
+el.onpointerleave=el.onblur=hide};
 const hoursRo=new ResizeObserver(hours);hoursRo.observe($('cHours'));
 }

@@ -1,8 +1,8 @@
 // Splits a page into translatable segments. Inline tags become numbered marks (<1>…</1>), so links
 // and markup stay out of the translations and a changed link never makes a translation stale.
 const INLINE = new Set(['a', 'strong', 'b', 'em', 'i', 'small', 'span', 'sup', 'sub', 'br']);
-const ATTRS = /\b(alt|aria-label|title)="([^"]*)"/g;
-const hasLetters = s => /\p{L}/u.test(s.replace(/<[^>]*>|&\w+;/g, ''));
+const ATTRS = /(?<=[\s])(alt|aria-label|title)="([^"]*)"/g;
+const hasLetters = s => /\p{L}/u.test(s.replace(/<[^>]*>|&(?:#x[0-9a-f]+|#\d+|\w+);/gi, ''));
 const name = t => t.match(/^<\/?([a-z0-9]+)/i)?.[1].toLowerCase();
 
 /** Calls tr(key) for every segment and returns the page with the answers put in. Text without letters goes to num. */
@@ -29,13 +29,21 @@ export function translate(html, tr, num = s => s) {
         const k = open.pop(); tags['/' + k] = t; return `</${k}>`;
       }).join('');
       const lead = key.match(/^\s*/)[0], tail = key.match(/\s*$/)[0];
-      const got = tr(key.trim()).replace(/<(\/?b?\d+)>/g, (_, k) => { if (!(k in tags)) throw Error(`Unknown mark <${k}> in: ${key}`); return tags[k]; });
+      const used = new Map();
+      const got = tr(key.trim()).replace(/<(\/?b?\d+)>/g, (_, k) => {
+        if (!(k in tags)) throw Error(`Unknown mark <${k}> in: ${key}`);
+        used.set(k, (used.get(k) ?? 0) + 1);
+        return tags[k];
+      });
+      for (const k of Object.keys(tags)) {
+        if (used.get(k) !== 1) throw Error(`Expected mark <${k}> once (got ${used.get(k) ?? 0}) in translation of: ${key}`);
+      }
       out += run.slice(0, a).map(attrs).join('') + lead + got + tail + run.slice(b).map(attrs).join('');
     }
     run = [];
   };
   const closing = (a, b) => { let d = 0; for (let i = a; i < b; i++) { if (run[i][0] !== '<' || name(run[i]) === 'br') continue; d += run[i][1] === '/' ? -1 : 1; if (!d) return i; } return -1; };
-  const attrs = t => t[0] !== '<' ? t : t.replace(ATTRS, (m, k, v) => hasLetters(v) ? `${k}="${tr(v).replace(/"/g, '&quot;')}"` : m);
+  const attrs = t => (t[0] !== '<' || t.startsWith('<!--') || /^<(script|style)\b/i.test(t)) ? t : t.replace(ATTRS, (m, k, v) => hasLetters(v) ? `${k}="${tr(v).replace(/"/g, '&quot;')}"` : m);
   for (const t of tokens) {
     if (t[0] !== '<' || INLINE.has(name(t))) run.push(t);
     else { flush(); out += attrs(t); }

@@ -1,10 +1,12 @@
 // Card pictures: each card-*.svg is drawn in layers (g data-depth, 0 = far, 1 = near). The layers are stacked so the
 // camera can pan when the mouse is over the card. Without this script the picture is simply a still image.
 (() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const build = async img => {
     let svg;
     try {
       const r = await fetch(img.getAttribute('src'));
+      if (!r.ok) return;
       svg = new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement;
     } catch { return; }
     const groups = [...svg.querySelectorAll('g[data-depth]')];

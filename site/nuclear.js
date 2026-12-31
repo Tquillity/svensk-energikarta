@@ -7,7 +7,7 @@ $('nPer').innerHTML=PER.map(([t,v])=>`<div><span>${t}</span><b><i style="backgro
 let z='4';
 const N=['As it was','With the six reactors'],C=['ink','nuclear'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const draw=()=>{const el=$('nWeeks'),w=el.clientWidth;if(!w)return;
-const h=320,n=W.start.length,S=[W['a'+z],W['b'+z]],x=i=>34+i/(n-1)*(w-44),y=v=>286-v/3.2*262,line=d=>d.map((v,i)=>x(i)+','+y(v)).join(' ');
+const h=320,n=W.start.length,S=[W['a'+z].map(v=>Math.max(0,v)),W['b'+z].map(v=>Math.max(0,v))],x=i=>34+i/(n-1)*(w-44),y=v=>286-v/3.2*262,line=d=>d.map((v,i)=>x(i)+','+y(v)).join(' ');
 const ticks=W.start.map((s,i)=>[s,i]).filter(([s])=>/-(01|04|07|10)-0[1-7]$/.test(s)&&(w>560||/-(01|07)-/.test(s)));
 el.innerHTML=`<ul class="key">${N.map((t,k)=>`<li><i style="background:var(--${C[k]});height:3px;vertical-align:middle"></i>${t}</li>`).join('')}</ul><svg height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Weekly average price in SE${z}, real and with the six reactors">`+
 [0,1,2,3].map(v=>`<line x1="34" x2="${x(n-1)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="26" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')+
@@ -15,11 +15,14 @@ ticks.map(([s,i])=>`<text x="${x(i)}" y="312" text-anchor="middle">${M[s.slice(5
 `<polygon points="${line(S[0])} ${S[1].map((v,i)=>x(i)+','+y(v)).reverse().join(' ')}" fill="var(--nuclear)" opacity=".16"/>`+
 S.map((d,k)=>`<polyline fill="none" stroke="var(--${C[k]})" stroke-width="2" stroke-linejoin="round" points="${line(d)}"/>`).join('')+
 `<line class="cur" y1="24" y2="286" stroke="var(--soft)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
-const cur=el.querySelector('.cur'),tip=el.querySelector('.tip');
-el.onpointermove=e=>{const r=el.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-34)/(w-44)*(n-1)))),[Y,m,d]=W.start[i].split('-');
-cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');tip.hidden=false;
+const cur=el.querySelector('.cur'),tip=el.querySelector('.tip');let ki=-1;
+const showAt=i=>{ki=i;const[Y,m,d]=W.start[i].split('-');cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');tip.hidden=false;
 tip.innerHTML=`<b>Week from ${+d} ${M[m-1]} ${Y}</b><br>${N[0]}: ${S[0][i].toFixed(2)} kr<br>${N[1]}: ${S[1][i].toFixed(2)} kr`;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(i)+12))+'px'};
-el.onpointerleave=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true}};
+const hide=()=>{cur.setAttribute('visibility','hidden');tip.hidden=true};
+el.tabIndex=0;
+el.onpointermove=el.onpointerdown=e=>{const r=el.getBoundingClientRect();showAt(Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-34)/(w-44)*(n-1)))))};
+el.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();showAt(Math.min(n-1,ki<0?0:ki+1))}else if(e.key==='ArrowLeft'){e.preventDefault();showAt(Math.max(0,ki<0?n-1:ki-1))}else if(e.key==='Escape')hide()};
+el.onpointerleave=el.onblur=hide};
 for(const b of $('nArea').children)b.onclick=()=>{z=b.dataset.z;for(const c of $('nArea').children)c.setAttribute('aria-pressed',c===b);draw()};
 let k=0;
 const stops=()=>{const el=$('nStops'),w=el.clientWidth;if(!w)return;const d=T.draws[k],l=w<560?92:110,X=v=>l+v/T.n*(w-l-4),R=20;let y=22,s='';
@@ -29,5 +32,5 @@ head('Open reactors, as it was');rows(T.open);y+=22;head(`Closed reactors, rando
 const [a,b]=T.dear;let ax='';for(let i=0;i<24;i+=w<560?6:3){const t=(Date.UTC(2025,i,1)-Date.parse(T.start))/864e5;ax+=`<text x="${X(t)}" y="${y+16}">${M[i%12]}${i%12?'':' '+(2025+i/12)}</text>`}
 el.innerHTML=`<svg height="${y+22}" viewBox="0 0 ${w} ${y+22}" role="img" aria-label="When each open reactor stood still in 2025 and 2026, and random stops for the six closed ones"><rect x="${X(a)}" y="26" width="${X(b+1)-X(a)}" height="${y-24}" fill="var(--soft)" opacity=".28"/>${s}${ax}</svg><p class="note">In this draw the closed six ran at ${d.up}% in the 57 dear days, and SE4 averaged ${d.p.toFixed(2)} kr.</p>`};
 $('nDraw').onclick=()=>{k=(k+1)%T.draws.length;stops()};
-const ro=new ResizeObserver(()=>{draw();stops()});ro.observe($('nWeeks'));ro.observe($('nStops'));
+new ResizeObserver(draw).observe($('nWeeks'));new ResizeObserver(stops).observe($('nStops'));
 }
