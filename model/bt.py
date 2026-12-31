@@ -56,8 +56,8 @@ C.update({'biomass|mid':dict(extra={'SE4':wint*.11}),'heatplants|mid':dict(extra
 C['all|mid']=merge(A['fast4'][1],C['biomass|mid'],C['heatplants|mid'],C['efficiency|mid'],C['offshore|mid'],C['solar|mid'])
 EXPORT=('SE4-DK2','SE4-DE','SE4-PL','SE4-LT','SE3-NO1','SE3-DK1','SE3-FI','SE2-NO4','SE2-NO3','SE1-NO4','SE1-FI')
 C['sweden_first|mid']=dict(limit={n:0 for n in EXPORT});C['sweden_first|flex05']=dict(limit={n:0 for n in EXPORT},flex=.5);C['sweden_first|flex2']=dict(limit={n:0 for n in EXPORT},flex=2)
-# twostep keeps annual water conservation enabled (water_iters=40) to preserve reservoir mass balance
-for n_,fl in(('mid',1),('flex05',.5),('flex2',2)):C['twostep|'+n_]=dict(limit={n:0 for n in EXPORT},flex=fl)
+# twostep intentionally uses water_iters=1 (fixed water values, no annual re-optimisation) to bracket sweden_first (water_iters=40)
+for n_,fl in(('mid',1),('flex05',.5),('flex2',2)):C['twostep|'+n_]=dict(limit={n:0 for n in EXPORT},flex=fl,water_iters=1)
 # Hydro NAP 1.50 TWh/yr guide values by bidding zone (#hydro-ahead): SE1 0.16, SE2 0.57, SE3 0.61, SE4 0.16 TWh/yr (/ 8.76 = GW)
 C['hydro_back|mid']=dict(extra={'SE4':.0011,'SE3':.0029});C['hydro_plan|mid']=dict(extra={'SE4':-.16/8.76,'SE3':-.61/8.76,'SE2':-.57/8.76,'SE1':-.16/8.76})
 for z_ in('SE3','SE4'):
@@ -78,7 +78,10 @@ if __name__=='__main__':
     # Saves hourly SE4 prices in kr/kWh (hours.npz) and summary statistics (results.json)
     names=sys.argv[1:] or list(C);out={};P={'p0':(m.P0[:,m.zi['SE4']]*kr.values).astype('f4')}
     with ProcessPoolExecutor(3) as ex:
+        bad=[]
         for k,s,p in ex.map(f,[(n,C[n]) for n in names]):
             out[k]=s;P[k]=p;a=lambda w,q:s[w]['SE4'][q]
+            if s['check'][0]:bad.append((k,s['check'][0]))
             print(f"{k:16s} uns {s['check'][0]} avg25 {a('2025','avg'):.3f} avg26 {a('2026','avg'):.3f} 57d {a('57d','avg'):.3f} h2 {a('2026','h2')} buyers SE4 25/26 {a('2025','buyers'):.0f}/{a('2026','buyers'):.0f} SE3 {s['2025']['SE3']['buyers']:.0f}/{s['2026']['SE3']['buyers']:.0f} plant {s['plant']['2025']['gwh']:.0f}/{s['plant']['2026']['gwh']:.0f}GWh 57d SE3 {s['57d']['SE3']['avg']:.2f}",flush=True)
     json.dump(out,open(OUT/'results.json','w'),default=float);np.savez_compressed(OUT/'hours.npz',**P)
+    if bad:sys.exit(f'ERROR: unsolved hours in bt.py: {bad}')

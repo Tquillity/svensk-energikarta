@@ -84,10 +84,19 @@ M={'reactors':dict(extra={'SE3':want},cap={'SE3-SE4':RK34*ring,'SE2-SE3':RK23*ri
 STEPS=[('0',[]),('1',['reactors','standby','lines1','saving']),('2',['homes','chp','batt2']),('5',['wind5','lines5','forest']),('10',['nordsyd','wind10'])]
 TEST={'1':['reactors','standby','lines1','saving'],'2':['homes','chp','batt2'],'5':['wind5','lines5','forest','offshore','gas','solar'],'10':['nordsyd','wind10','offshore','gas','smr'],'later':['keep3','smr']}
 grow=lambda t:dict(extra={z:-t*s/8.76 for z,s in(('SE1',.3),('SE2',.15),('SE3',.46),('SE4',.09))}) # t TWh a year of new use
-LIM={'SE3-SE4':1.7,'SE2-SE3':2.05} # total added room: up to 6,200 MW nominal SE3-SE4 and 8,350 SE2-SE3 (model starts from 4,500 and 6,300)
+# Total added room: up to 6,200 MW nominal SE3-SE4 (+1.7 GW) and 8,300 MW SE2-SE3 (+2.0 GW) before NordSyd;
+# once NordSyd (+2.05 GW) is included, SE2-SE3 rises to +4.05 GW (~10,350 MW total, matching the ~10,500 MW post-NordSyd limit).
+LIM={'SE3-SE4':1.7,'SE2-SE3':2.0}
 def run(q,flex=1.):
-    c={n:np.clip(np.asarray(v,float)+np.zeros(T),-LIM[n],LIM[n]) for n,v in q['cap'].items()};q=dict(q,cap=c)
-    r=m.run(extra=q['extra'],dispatch=q['dispatch'],cap=c,flex=flex);r['q']=q;return r
+    c={}
+    for n,v in q['cap'].items():
+        arr=np.asarray(v,float)+np.zeros(T)
+        hi_lim=4.05 if n=='SE2-SE3' and np.min(arr)>=2.0 else LIM[n]
+        c[n]=np.clip(arr,-hi_lim,hi_lim)
+    q=dict(q,cap=c)
+    r=m.run(extra=q['extra'],dispatch=q['dispatch'],cap=c,flex=flex)
+    if r['unsolved']:raise RuntimeError(f"roadmap.run: {r['unsolved']} unsolved hours (max residual {r['residual']:.4f} GW)")
+    r['q']=q;return r
 def val(r0,r1): # system value of going from r0 to r1, million kr per window (uses realized flow delta & net spill)
     v=np.zeros(T);p0,p1=r0['p'],r1['p']
     for z in m.Z:

@@ -139,16 +139,16 @@ def run(extra=None,flex=1.,hydro_flex=1.,hydro_period='Y',dispatch=(),cap=None,l
         for q in dispatch:
             j=zi[q['area']];c_=np.broadcast_to(q['cost'],T)[idx];g__=np.broadcast_to(q['gw'],T)[idx];wd_=np.clip(p[:,j]-c_+.5,0,1);S[:,j]+=g__*wd_;D[:,j]+=g__*((wd_>0)&(wd_<1))
         s=p[:,B]-p[:,A];s0=sp[idx];g_=SG[idx];ka=soft*flex;f0_=F0[idx]
-        back=np.where(g_==0,1.,np.where(g_*s<0,1.,0.))
         ap=add_pos[idx];aw=np.clip(g_*s/2.,0.,1.)
-        raw_c=ap*aw+add_neg[idx]+f0_+ka*(s-s0)+K*back*s
-        # Prevent congested lines from reversing flow uphill against a positive price spread (when base flow was intuitive)
-        uphill_pos=(g_>0)&(s>0)&(f0_>=0)&(raw_c<0)
-        uphill_neg=(g_<0)&(s<0)&(f0_<=0)&(raw_c>0)
-        fl_c=np.where(uphill_pos|uphill_neg,0.,raw_c)
+        # Continuous, monotone congested-line curve: cap narrowing slope at |f0_|/|s0| on intuitive hours so
+        # flow never reverses uphill while g_*s > 0, with exact C0 continuity at both s = s0 and s = 0.
+        ka_nar=np.where((g_*f0_>=0)&(g_*s0>0),np.minimum(ka,np.abs(f0_)/np.maximum(np.abs(s0),1e-6)),ka)
+        gs=g_*s;gs0=g_*s0
+        df_c=np.where(gs>=gs0,ka*(s-s0),np.where(gs>=0,ka_nar*(s-s0),ka_nar*(-s0)+K*s))
+        fl_c=ap*aw+add_neg[idx]+f0_+df_c
         fl=np.where(g_==0,f0_+K*(s-s0),fl_c);l,u_=lo[idx],hi[idx]
-        dadd=np.where((g_!=0)&(np.abs(ap)>0)&(g_*s>0)&(g_*s<2),np.abs(ap)/2.,0.)
-        slope_c=np.where(uphill_pos|uphill_neg,0.,ka+K*back+dadd)
+        dadd=np.where((g_!=0)&(np.abs(ap)>0)&(gs>0)&(gs<2),np.abs(ap)/2.,0.)
+        slope_c=np.where(gs>=gs0,ka,np.where(gs>=0,ka_nar,K))+dadd
         on=((fl>l)&(fl<u_))*np.where(g_==0,K,slope_c);fl=np.clip(fl,l,u_)
         dF=fl-f0_
         for i in range(len(L)):S[:,A[i]]-=dF[:,i];S[:,B[i]]+=dF[:,i]

@@ -41,10 +41,13 @@ def f(kv):
 if __name__=='__main__':
     names=sys.argv[1:] or list(CASES);out={};P={}
     with ProcessPoolExecutor(4) as ex:
+        bad=[]
         for n,s,u,e,p in ex.map(f,[(n,CASES[n]) for n in names]):
             out[n]=s;out[n]['check']=[u,float(e)];P[n]=p;print(n,'unsolved',u,'water %.4f'%e,flush=True)
+            if u:bad.append((n,u))
     if not sys.argv[1:]:json.dump(out,open(OUT/'nuclear.json','w'),default=float);np.savez_compressed(OUT/'nuclear-hours.npz',p0=np.array([m.P0[:,m.zi[z]] for z in S4]),**P)
     for n,s in out.items():
         print('==',n)
         for w in('2025','2026','57d','peak100_26'):
             print('  ',w,{z:(round(s[w][z]['avg0'],2),round(s[w][z]['avg'],2),round(s[w][z]['buyers']/1000,1)) for z in S4},'h2 SE4',s[w]['SE4']['h2_0'],s[w]['SE4']['h2'],'f34',np.round(s[w]['flow34'],2),'exp',np.round(s[w]['netexport'],1),'cut',round(s[w]['SE3']['cut']+s[w]['SE4']['cut'],2))
+    if bad:sys.exit(f'ERROR: unsolved hours in backtest.py: {bad}')
