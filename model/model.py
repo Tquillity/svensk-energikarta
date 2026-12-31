@@ -26,19 +26,20 @@ import numpy as np,pandas as pd,os
 HERE=os.path.dirname(os.path.abspath(__file__))
 X=pd.read_pickle(os.environ.get('MODEL_DATA',DATA/'X.pkl'))
 X=X[X.c_SE4.notna()&X.c_DK1.notna()&X.de_load.notna()&X.no_load.notna()&X.p_SE4.notna()].copy()
-X=X.iloc[::int(os.environ.get('MODEL_STEP',1))]
 X=X.interpolate(limit=6).ffill().bfill() if X.isna().any().any() else X
-T=len(X);fx=X.fx.values
+_step=max(1,int(os.environ.get('MODEL_STEP',1)))
+_L_tz=X.index.tz_convert('Europe/Stockholm')
+T_full=len(X)
 Z=['SE1','SE2','SE3','SE4','NO4','NO3','NO1','NO2','FI','DK1','DK2','DE','PL','LT','NL'];zi={z:i for i,z in enumerate(Z)}
-P0=np.column_stack([X['p_'+{'DE':'DE-LU'}.get(z,z)].values for z in Z])
+P0_full=np.column_stack([X['p_'+{'DE':'DE-LU'}.get(z,z)].values for z in Z])
 v=lambda c:X[c].values
 # ---- lines: name, capacity forward, backward (GW)
-L=[('SE1','SE2',3.3,3.3),('SE2','SE3',6.3,6.3),('SE3','SE4',4.5,2.8),('SE1','NO4',.6,.7),('SE2','NO4',.25,.3),('SE2','NO3',1.,.6),('SE3','NO1',2.1,2.1),
-('SE1','FI',2.0,1.9),('SE3','FI',1.2,1.2),('SE3','DK1',.715,.715),('SE4','DK2',1.3,1.7),('SE4','DE',.615,.615),('SE4','PL',.6,.6),('SE4','LT',.7,.7),
+L=[('SE1','SE2',3.3,3.3),('SE2','SE3',6.3,6.3),('SE3','SE4',4.5,2.8),('SE1','NO4',.6,.7),('SE2','NO4',.3,.25),('SE2','NO3',1.,.6),('SE3','NO1',2.1,2.1),
+('SE1','FI',2.0,1.9),('SE3','FI',1.2,1.2),('SE3','DK1',.715,.715),('SE4','DK2',1.3,1.7),('SE4','DE',.615,.6),('SE4','PL',.6,.6),('SE4','LT',.7,.7),
 ('NO4','NO3',1.2,.4),('NO3','NO1',.6,.6),('NO1','NO2',3.5,3.5),('NO2','DK1',1.63,1.63),('NO2','DE',1.4,1.4),('NO2','NL',.7,.7),
 ('FI','LT',1.,1.),('DK1','DK2',.6,.6),('DK1','DE',2.5,2.5),('DK1','NL',.7,.7),('DK2','DE',.985,.985),('DE','PL',2.8,2.8),('DE','NL',5.,5.),('LT','PL',.5,.5)]
 LN=[a+'-'+b for a,b,*_ in L];li={n:i for i,n in enumerate(LN)};A=np.array([zi[a] for a,*_ in L]);B=np.array([zi[l[1]] for l in L])
-F0=np.zeros((T,len(L)));CF=np.tile([l[2] for l in L],(T,1)).astype(float);CB=np.tile([l[3] for l in L],(T,1)).astype(float)
+F0=np.zeros((T_full,len(L)));CF=np.tile([l[2] for l in L],(T_full,1)).astype(float);CB=np.tile([l[3] for l in L],(T_full,1)).astype(float)
 def setf(n,x):F0[:,li[n]]=x
 setf('SE4-DE',-v('f_se_Germany'));setf('SE4-PL',-v('f_se_Poland'));setf('SE4-LT',-v('f_se_Lithuania'));setf('SE4-DK2',v('x_DK2_se'));setf('SE3-DK1',v('x_DK1_se'))
 setf('NO2-DK1',v('x_DK1_no'));setf('NO2-DE',v('f_de_Norway'));setf('NO2-NL',-v('f_no_Netherlands'));setf('FI-LT',-v('f_fi_Estonia'))
@@ -52,13 +53,11 @@ b=np.column_stack([net['SE1'],net['SE2'],net['SE3']-f34-F0[:,li['SE3-DK1']],no,f
 pr=np.column_stack([0*no+2,0*no+5,no*.15,no*.07,no*.23,no*.55,fi*.6,fi*.4]);Wi=np.diag([4,4,.15,.05,.2,.6,.4,.4])
 adj=(b-pr@M.T)@np.linalg.pinv(M@Wi@M.T,rcond=1e-6)@(M@Wi);sol=pr+adj
 for k,n in enumerate(u):setf(n,sol[:,k])
-sp=P0[:,B]-P0[:,A];TOL=.75
-HI0=np.maximum(CF,F0);LO0=np.minimum(-CB,F0);SG=np.where(sp>TOL,1,np.where(sp<-TOL,-1,0))
-# ---- Germany: price against residual load, scaled by the month's price level
-RL=v('de_load')-v('de_w')-v('de_s');pde=P0[:,zi['DE']];mon=(X.index.year*12+X.index.month).values
-lev=pd.Series(pde).groupby(mon).transform('median').values
-bins=np.arange(-14,74,3.);mid=(bins[1:]+bins[:-1])/2;k=np.digitize(RL,bins)-1
-md=np.array([np.median((pde/lev)[k==i]) if (k==i).sum()>15 else np.nan for i in range(len(mid))]);cnt=np.array([(k==i).sum() for i in range(len(mid))])
+# ---- Germany: price against residual load, scaled by the month's price level (fitted on full hourly data before MODEL_STEP slicing)
+RL_full=v('de_load')-v('de_w')-v('de_s');pde=P0_full[:,zi['DE']];mon_full=(_L_tz.year*12+_L_tz.month).values
+lev_full=pd.Series(pde).groupby(mon_full).transform('median').values
+bins=np.arange(-14,74,3.);mid=(bins[1:]+bins[:-1])/2;k=np.digitize(RL_full,bins)-1
+md=np.array([np.median((pde/lev_full)[k==i]) if (k==i).sum()>15 else np.nan for i in range(len(mid))]);cnt=np.array([(k==i).sum() for i in range(len(mid))])
 g=~np.isnan(md);mid,md,cnt=mid[g],md[g],cnt[g]
 def iso(y,w):
     o=[]
@@ -74,36 +73,47 @@ slope_inv=lambda y:np.interp(y+.02,fy,fxg)-np.interp(y-.02,fy,fxg)
 # ---- linear responses, GW per EUR/MWh (demand, thermal, trade outside the model)
 GAM=dict(SE1=.001,SE2=.001,SE3=.012,SE4=.006,NO4=.001,NO3=.002,NO1=.004,NO2=.008,FI=.02,DK1=.012,DK2=.010,DE=0,PL=.09,LT=.012,NL=.10)
 gam=np.array([GAM[z] for z in Z])
-H=np.zeros((T,len(Z)))
-for z in('SE1','SE2','SE3'):H[:,zi[z]]=v('h_'+z)
-for z,s in dict(NO4=.15,NO3=.13,NO1=.37,NO2=.35).items():H[:,zi[z]]=v('no_h')*s
-H[:,zi['FI']]=v('fi_h')
-hs=pd.DataFrame(H).groupby(mon);HMIN=hs.transform(lambda s:s.quantile(.01)).values;HMAX=np.maximum(pd.DataFrame(H).quantile(.995).values*np.ones((T,1)),H);HMIN=np.minimum(HMIN,H)
-BH=H.mean(0)
-yr=np.array(X.index.tz_convert('Europe/Stockholm').year)
-W0=np.zeros((T,len(Z)))
-for z in('SE1','SE2','SE3','SE4','DK1','DK2'):W0[:,zi[z]]=v('w_'+z)
-for z,s_ in dict(NO4=.35,NO3=.35,NO1=.1,NO2=.2).items():W0[:,zi[z]]=v('no_w')*s_
-W0[:,zi['FI']]=v('fi_w');W0[:,zi['DE']]=v('de_w');W0[:,zi['PL']]=v('pl_w');W0[:,zi['LT']]=1;W0[:,zi['NL']]=2
-SPILL=W0+H # existing output that can be shut off or spilled when prices go below zero
-# markets are tighter at dear hours: same extra GW moves the price more
-rk=pd.DataFrame(P0).groupby(X.index.strftime('%Y%m%d').values).rank(pct=True).values
-TI=np.where(rk<=1/3,1.6,np.where(rk<=2/3,.85,.65))
+H_full=np.zeros((T_full,len(Z)))
+for z in('SE1','SE2','SE3'):H_full[:,zi[z]]=v('h_'+z)
+for z,s in dict(NO4=.15,NO3=.13,NO1=.37,NO2=.35).items():H_full[:,zi[z]]=v('no_h')*s
+H_full[:,zi['FI']]=v('fi_h')
+hs=pd.DataFrame(H_full).groupby(mon_full);HMIN_full=hs.transform(lambda s:s.quantile(.01)).values;HMAX_full=np.maximum(pd.DataFrame(H_full).quantile(.995).values*np.ones((T_full,1)),H_full);HMIN_full=np.minimum(HMIN_full,H_full)
+BH=H_full.mean(0)
+yr_full=np.array(_L_tz.year);qtr_full=np.array(_L_tz.quarter)
+W0_full=np.zeros((T_full,len(Z)))
+for z in('SE1','SE2','SE3','SE4','DK1','DK2'):W0_full[:,zi[z]]=v('w_'+z)
+for z,s_ in dict(NO4=.35,NO3=.35,NO1=.1,NO2=.2).items():W0_full[:,zi[z]]=v('no_w')*s_
+W0_full[:,zi['FI']]=v('fi_w');W0_full[:,zi['DE']]=v('de_w');W0_full[:,zi['PL']]=v('pl_w');W0_full[:,zi['LT']]=1;W0_full[:,zi['NL']]=2
+# markets are tighter at dear hours: compute daily ranks on full hourly data BEFORE MODEL_STEP slicing
+rk_full=pd.DataFrame(P0_full).groupby(_L_tz.strftime('%Y%m%d').values).rank(pct=True).values
+TI_full=np.where(rk_full<=1/3,1.6,np.where(rk_full<=2/3,.85,.65))
+# ---- apply MODEL_STEP subsampling consistently after full-series statistics
+X=X.iloc[::_step];T=len(X);fx=X.fx.values
+P0=P0_full[::_step];F0=F0[::_step];CF=CF[::_step];CB=CB[::_step]
+RL=RL_full[::_step];mon=mon_full[::_step];lev=lev_full[::_step]
+H=H_full[::_step];HMIN=HMIN_full[::_step];HMAX=HMAX_full[::_step]
+yr=yr_full[::_step];qtr=qtr_full[::_step];W0=W0_full[::_step];TI=TI_full[::_step]
+# Remaining spillable existing output once hydro has already ramped down to HMIN (prevents negative hydro generation)
+SPILL_H=np.maximum(HMIN,0.);SPILL=W0+SPILL_H
+sp=P0[:,B]-P0[:,A];TOL=.75
+HI0=np.maximum(CF,F0);LO0=np.minimum(-CB,F0);SG=np.where(sp>TOL,1,np.where(sp<-TOL,-1,0))
 K=.5
 # Fitted values (calibrate.py). soft: GW of extra flow per EUR/MWh wider price gap when a line is already 'full' (flow-based trade leaves some room), up to its capacity
 PAR=dict(soft=np.full(len(L),.005),hyd=.0026,gam=np.ones(len(Z)),de=.8)
 try:
     import json as _j;_q=_j.load(open(HERE+'/par.json'));PAR=dict(soft=np.array([_q['soft'][n] for n in LN]),hyd=_q['hyd'],gam=np.array([_q['gam'][z] for z in Z]),de=_q['de'])
 except FileNotFoundError:pass
-RINGHALS=.5 # share of the official line cuts that matches the measured price effect (Svenska kraftnat: Ringhals 3 out = 2,100 MW less SE3-SE4, 1,800 less SE2-SE3)
+RINGHALS=.5 # share of the official line cuts that matches the measured price effect (Svenska kraftnat: Ringhals 3 [1,084 MW] out = 2,100 MW less SE3-SE4, 1,800 less SE2-SE3)
 def ringhals(gw,s=None):
     """Lines that come with gw of output at Ringhals. Use: run(extra={'SE3':gw},cap=ringhals(gw)). For units beyond Ringhals 3 and 4 use half: ringhals(gw,RINGHALS/2)."""
-    s=RINGHALS if s is None else s;return {'SE3-SE4':2.1/1.1*s*gw,'SE2-SE3':1.8/1.1*s*gw}
+    s=RINGHALS if s is None else s;return {'SE3-SE4':2.1/1.084*s*gw,'SE2-SE3':1.8/1.084*s*gw}
 def run(extra=None,flex=1.,hydro_flex=1.,hydro_period='Y',dispatch=(),cap=None,limit=None,verbose=False,water_iters=40,shift=None,soft34=1.,de_flex=1.):
     E=np.zeros((T,len(Z)))
     for z,a in (extra or {}).items():E[:,zi[z]]=a
+    Epos=np.maximum(E,0.);Eneg=np.minimum(E,0.)
     floor=np.minimum(P0,0.);hi,lo=HI0.copy(),LO0.copy()
-    for n,c in (cap or {}).items():i=li[n];hi[:,i]+=c;lo[:,i]-=c
+    for n,c in (cap or {}).items():
+        i=li[n];hi[:,i]=np.maximum(0.,hi[:,i]+c);lo[:,i]=np.minimum(0.,lo[:,i]-c)
     for n,c in (limit or {}).items():
         if n in li:hi[:,li[n]]=np.minimum(hi[:,li[n]],c)
         else:
@@ -111,24 +121,36 @@ def run(extra=None,flex=1.,hydro_flex=1.,hydro_period='Y',dispatch=(),cap=None,l
     lo=np.minimum(lo,hi)
     add=np.zeros((T,len(L)))
     for n,c in (cap or {}).items():add[:,li[n]]=c*SG[:,li[n]]
+    # Positive capacity additions ramp smoothly to 0 as spread approaches 0 (prevents price inversion on low-spread hours)
+    add_pos=np.where(add*SG>0,add,0.);add_neg=np.where(add*SG<0,add,0.)
     SH=np.zeros((T,len(Z)))
     for z,a in (shift or {}).items():SH[:,zi[z]]=a
     soft=PAR['soft'].copy();soft[li['SE3-SE4']]*=soft34;dfl=flex*de_flex
     ga=gam*PAR['gam']*flex*TI;bh=BH*PAR['hyd']*flex*hydro_flex*TI;de=zi['DE'];y0=f_(RL)
-    per={'Y':yr,'Q':yr*10+X.index.quarter.values,'M':mon}[hydro_period];ps=np.unique(per);dv=np.zeros((T,len(Z)));hz=np.where(BH>0)[0]
+    per={'Y':yr,'Q':yr*10+qtr,'M':mon}[hydro_period];ps=np.unique(per);dv=np.zeros((T,len(Z)));hz=np.where(BH>0)[0]
     p=P0.copy()
     def ev(p,idx):
         d=p-P0[idx];S=ga[idx]*(d-SH[idx]);D=ga[idx].copy()
         h=bh[idx]*(d-dv[idx]);a,bb=(HMIN-H)[idx],(HMAX-H)[idx];S=S+np.clip(h,a,bb);D+=bh[idx]*((h>a)&(h<bb))
         y=y0[idx]+(d[:,de]-SH[idx][:,de])/lev[idx];S[:,de]+=(inv(y)-RL[idx])*dfl*PAR['de'];D[:,de]+=slope_inv(y)/.04/lev[idx]*dfl*PAR['de']
-        w=np.clip(p-floor[idx]+1,0,1);S+=E[idx]*w;D+=E[idx]*((w>0)&(w<1))
-        w=np.clip(floor[idx]-1-p,0,1);S-=SPILL[idx]*w;D+=SPILL[idx]*((w>0)&(w<1))
+        # Curtail only positive extra generation near/below floor; never curtail negative E (charging, demand growth, removals)
+        w=np.clip(p-floor[idx]+1,0,1);S+=Epos[idx]*w+Eneg[idx];D+=Epos[idx]*((w>0)&(w<1))
+        ws=np.clip(floor[idx]-1-p,0,1);S-=SPILL[idx]*ws;D+=SPILL[idx]*((ws>0)&(ws<1))
         for q in dispatch:
-            j=zi[q['area']];c_=np.broadcast_to(q['cost'],T)[idx];g__=np.broadcast_to(q['gw'],T)[idx];w=np.clip(p[:,j]-c_+.5,0,1);S[:,j]+=g__*w;D[:,j]+=g__*((w>0)&(w<1))
-        s=p[:,B]-p[:,A];s0=sp[idx];g_=SG[idx];ka=soft*flex
-        back=np.where(g_==0,1.,np.where(g_*s<0,1.,0.));fl=add[idx]+F0[idx]+np.where(g_==0,K*(s-s0),ka*(s-s0)+K*back*s);l,u_=lo[idx],hi[idx]
-        on=((fl>l)&(fl<u_))*np.where(g_==0,K,ka+K*back);fl=np.clip(fl,l,u_)
-        dF=fl-F0[idx]
+            j=zi[q['area']];c_=np.broadcast_to(q['cost'],T)[idx];g__=np.broadcast_to(q['gw'],T)[idx];wd_=np.clip(p[:,j]-c_+.5,0,1);S[:,j]+=g__*wd_;D[:,j]+=g__*((wd_>0)&(wd_<1))
+        s=p[:,B]-p[:,A];s0=sp[idx];g_=SG[idx];ka=soft*flex;f0_=F0[idx]
+        ap=add_pos[idx];aw=np.clip(g_*s/2.,0.,1.)
+        # Continuous, monotone congested-line curve: cap narrowing slope at |f0_|/|s0| on intuitive hours so
+        # flow never reverses uphill while g_*s > 0, with exact C0 continuity at both s = s0 and s = 0.
+        ka_nar=np.where((g_*f0_>=0)&(g_*s0>0),np.minimum(ka,np.abs(f0_)/np.maximum(np.abs(s0),1e-6)),ka)
+        gs=g_*s;gs0=g_*s0
+        df_c=np.where(gs>=gs0,ka*(s-s0),np.where(gs>=0,ka_nar*(s-s0),ka_nar*(-s0)+K*s))
+        fl_c=ap*aw+add_neg[idx]+f0_+df_c
+        fl=np.where(g_==0,f0_+K*(s-s0),fl_c);l,u_=lo[idx],hi[idx]
+        dadd=np.where((g_!=0)&(np.abs(ap)>0)&(gs>0)&(gs<2),np.abs(ap)/2.,0.)
+        slope_c=np.where(gs>=gs0,ka,np.where(gs>=0,ka_nar,K))+dadd
+        on=((fl>l)&(fl<u_))*np.where(g_==0,K,slope_c);fl=np.clip(fl,l,u_)
+        dF=fl-f0_
         for i in range(len(L)):S[:,A[i]]-=dF[:,i];S[:,B[i]]+=dF[:,i]
         return S,D,on,fl
     def clear(p,tol=2e-3,it=400):
@@ -144,16 +166,22 @@ def run(extra=None,flex=1.,hydro_flex=1.,hydro_period='Y',dispatch=(),cap=None,l
             dp=-np.linalg.solve(J,S[:,:,None])[:,:,0];m=np.abs(dp).max(1);dp*=np.minimum(1,60/np.maximum(m,1e-9))[:,None]
             p[idx]+=dp*(st[idx] if n<30 else rng.uniform(.1,1.,len(idx)))[:,None]
         return p,int(bad.sum())
-    left=0
-    for w in range(water_iters):
+    left=0;err=0.;h=np.zeros_like(H)
+    for w in range(max(1,water_iters)):
         p,left=clear(p)
-        d=p-P0;h=np.clip(bh*(d-dv),HMIN-H,HMAX-H);act=bh*((bh*(d-dv)>HMIN-H)&(bh*(d-dv)<HMAX-H));err=0
+        d=p-P0;h=np.clip(bh*(d-dv),HMIN-H,HMAX-H);act=bh*((bh*(d-dv)>HMIN-H)&(bh*(d-dv)<HMAX-H))
+        ws_h=np.clip(floor-1-p,0,1);h_spill=SPILL_H*ws_h
+        err=0.;step_dv=np.zeros_like(dv)
         for q in ps:
             m=per==q
             for z in hz:
-                e=h[m,z].mean();err=max(err,abs(e)/max(H[m,z].mean(),.1));dv[m,z]+=np.clip(e/max(act[m,z].mean(),.15*bh[m,z].mean())*(1.6 if w>2 else 1),-60,60)
+                # Net water-use delta: turbined delta minus additional negative-price hydro curtailment (spilled over dam or held)
+                e=(h[m,z]-h_spill[m,z]).mean();err=max(err,abs(e)/max(H[m,z].mean(),.1))
+                step_dv[m,z]=np.clip(e/max(act[m,z].mean(),.15*bh[m,z].mean())*(1.6 if w>2 else 1),-60,60)
         if verbose:print('water',w,'unsolved hours',left,'imbalance %.4f'%err)
-        if err<.002:break
+        if water_iters<=1 or err<.002 or w==water_iters-1:break
+        dv+=step_dv
     S,D,on,fl=ev(p,np.arange(T));wd=np.clip(p-floor+1,0,1);spill=SPILL*np.clip(floor-1-p,0,1)
+    used_all=Epos*wd+Eneg
     return dict(p0={z:P0[:,i] for z,i in zi.items()},p={z:p[:,i] for z,i in zi.items()},flow={n:fl[:,i] for n,i in li.items()},flow0={n:F0[:,i] for n,i in li.items()},
-      used={z:E[:,i]*wd[:,i] for z,i in zi.items()},extra={z:E[:,i] for z,i in zi.items()},hydro={Z[i]:h[:,i] for i in hz},dv={Z[i]:dv[:,i] for i in hz},spill={z:spill[:,i] for z,i in zi.items()},unsolved=left,residual=float(np.abs(S).max()),water_err=err,index=X.index,year=yr)
+      used={z:used_all[:,i] for z,i in zi.items()},extra={z:E[:,i] for z,i in zi.items()},hydro={Z[i]:h[:,i] for i in hz},dv={Z[i]:dv[:,i] for i in hz},spill={z:spill[:,i] for z,i in zi.items()},unsolved=left,residual=float(np.abs(S).max()),water_err=err,index=X.index,year=yr)

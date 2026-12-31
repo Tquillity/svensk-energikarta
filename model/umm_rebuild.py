@@ -7,9 +7,12 @@ def unit(u,g):
     n=((u.get('productionUnitName') or '')+' '+u['name']) if g else u['name']
     m=re.search(r'(Forsmark|Ringhals|Oskarshamn)\D*(\d)',n)
     if m:return m[1]+' '+m[2]
-    return 'Oskarshamn 3' if 'G3' in n or 'OKG' in n else None
+    # Only map Oskarshamn 3 / OKG3 explicitly (avoid matching G31/G32 on Ringhals/Forsmark or legacy OKG 1/2)
+    return 'Oskarshamn 3' if re.search(r'\b(O3|OKG\s*3|G3)\b',n) else None
 U=['Forsmark 1','Forsmark 2','Forsmark 3','Oskarshamn 3','Ringhals 3','Ringhals 4']
-PLN={u:np.zeros(H) for u in U};blk={u:np.zeros(H) for u in U};gen={u:collections.defaultdict(lambda:np.zeros(H)) for u in U};names=collections.Counter()
+CAP={'Forsmark 1':1103,'Forsmark 2':1121,'Forsmark 3':1172,'Oskarshamn 3':1400,'Ringhals 3':1084,'Ringhals 4':1134}
+blk={u:np.zeros(H) for u in U};gen={u:collections.defaultdict(lambda:np.zeros(H)) for u in U}
+pblk={u:np.zeros(H) for u in U};pgen={u:collections.defaultdict(lambda:np.zeros(H)) for u in U};names=collections.Counter()
 for i in R:
     if i['eventStatus']!=1 or i['isOutdated']:continue
     for g,key in((0,'productionUnits'),(1,'generationUnits')):
@@ -21,16 +24,18 @@ for i in R:
                 a,b=max(0,int(round(a))),min(H,int(round(b)))
                 if b<=a:continue
                 f=p['unavailableCapacity']/max(u['installedCapacity'],1)
-                if i['unavailabilityType']==2:PLN[n][a:b]=np.maximum(PLN[n][a:b],min(f,1)*(1 if g==0 else .5))
+                val=min(f,1)*(1 if g==0 else u['installedCapacity'])
                 T=blk[n] if g==0 else gen[n][u['name']]
-                T[a:b]=np.maximum(T[a:b],min(f,1)*(1 if g==0 else u['installedCapacity']))
+                T[a:b]=np.maximum(T[a:b],val)
+                if i['unavailabilityType']==2:
+                    # Track planned outages with exact block/turbine capacity and sum across twin turbines (matching total outage logic)
+                    PT=pblk[n] if g==0 else pgen[n][u['name']]
+                    PT[a:b]=np.maximum(PT[a:b],val)
 print(names)
-CAP={'Forsmark 1':1103,'Forsmark 2':1121,'Forsmark 3':1172,'Oskarshamn 3':1400,'Ringhals 3':1084,'Ringhals 4':1134}
 D=pd.DataFrame(index=ix)
 for u in U:
     g=sum(gen[u].values()) if gen[u] else np.zeros(H);D[u]=1-np.clip(np.maximum(blk[u],g/CAP[u]),0,1)
-D.to_pickle(DATA/'open-reactors-availability.pkl')
-for u in U:D['plan '+u]=np.minimum(PLN[u],1-D[u])
+    pg=sum(pgen[u].values()) if pgen[u] else np.zeros(H);D['plan '+u]=np.minimum(np.clip(np.maximum(pblk[u],pg/CAP[u]),0,1),1-D[u])
 D.to_pickle(DATA/'open-reactors-availability.pkl')
 D=D[U]
 print(D.groupby(D.index.year).mean().round(3))

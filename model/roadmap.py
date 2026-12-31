@@ -18,17 +18,50 @@ CAP={'Forsmark 1':1.103,'Forsmark 2':1.121,'Forsmark 3':1.172,'Oskarshamn 3':1.4
 a=pd.read_pickle(DATA/'open-reactors-availability.pkl').reindex(X.index).ffill().bfill()
 want=np.where(nucw,np.maximum(0,.9*sum(CAP.values())-nuc),0) # same total as the quick-fix card
 miss={k:np.where(nucw,np.maximum(0,.9-a[k].values)*c,0) for k,c in CAP.items()};tm=sum(miss.values())
-ring=np.where(tm>.01,(miss['Ringhals 3']+miss['Ringhals 4'])/np.maximum(tm,.01),.317)*want
+ring=np.where(tm>.01,(miss['Ringhals 3']+miss['Ringhals 4'])/np.maximum(tm,.01),2.218/7.014)*want
+r_open=a['Ringhals 3'].values*1.084+a['Ringhals 4'].values*1.134
 RK34,RK23=(m.ringhals(1.)[k] for k in('SE3-SE4','SE2-SE3')) # needs model version 2
 D=lambda gw,cost:dict(area='SE4',gw=gw,cost=cost)
 cfw={z:X['w_'+z].values/g for z,g in(('SE4',2.602),('SE3',4.5),('SE2',7.4))}
-off=X.w_DK2.values/X.w_DK2.mean()*2.7e3/8760/.65 # per GW, Danish shape, Vattenfall's yield
-def batt(p,gw,eff=.86): # each day: charge in the 4 cheapest hours, sell in the 4 dearest, if worth it
-    q=np.zeros(T);u=pd.Series(np.arange(T)).groupby(day).apply(np.array)
+def clip_yield(shape,cap_gw,target_twh):
+    """Scale hourly wind shape to target_twh/yr while clipping at cap_gw nameplate."""
+    s=np.maximum(shape,0.);target=target_twh*1000/8760
+    x=s/max(s.mean(),1e-9)*target
+    for _ in range(12):
+        x=np.minimum(x,cap_gw)
+        if x.mean()>=target*.9999 or (x>=cap_gw).all():break
+        free=x<cap_gw
+        x[free]*=max(0.,(target-x[~free].sum()/len(x))/max(x[free].sum()/len(x),1e-9))
+    return np.minimum(x,cap_gw)
+off=clip_yield(X.w_DK2.values,.65,2.7)/.65 # per GW, Danish shape clipped at 0.65 GW nameplate, Vattenfall's 2.7 TWh/yr yield
+def batt(p,gw,eff=.86,dur=4):
+    """Causal daily battery arbitrage with AC power limit <= gw and SoC in [0, gw*dur].
+    Pairs the cheapest earlier charging hours with dearest later discharging hours (no time-travel)."""
+    q=np.zeros(T);sq=eff**.5;cap_gwh=gw*dur;u=pd.Series(np.arange(T)).groupby(day).apply(np.array)
     for ix in u:
         if len(ix)<20:continue
-        o=ix[np.argsort(p[ix])];c,d=o[:4],o[-4:]
-        if p[d].mean()*eff>p[c].mean()+5:q[c]-=gw/eff**.5;q[d]+=gw*eff**.5
+        px=p[ix];n=len(ix)
+        # Dynamic programming over discrete 1-hour charge steps (0..dur) respecting chronology & SoC
+        dp=np.full((n+1,dur+1),-1e18);act=np.zeros((n,dur+1),int);dp[0,0]=0.
+        for t in range(n):
+            for s in range(dur+1):
+                if dp[t,s]<-1e17:continue
+                # idle
+                if dp[t,s]>dp[t+1,s]:dp[t+1,s]=dp[t,s];act[t,s]=0
+                # charge 1h at AC power gw (adds gw*sq to stored energy, margin 2.5 EUR/MWh per leg)
+                if s<dur:
+                    v=dp[t,s]-px[t]*gw-2.5*gw
+                    if v>dp[t+1,s+1]:dp[t+1,s+1]=v;act[t,s+1]=1
+                # discharge 1h at AC power gw*eff (or symmetric <= gw AC)
+                if s>0:
+                    v=dp[t,s]+px[t]*gw*eff-2.5*gw
+                    if v>dp[t+1,s-1]:dp[t+1,s-1]=v;act[t,s-1]=-1
+        s=0 # return to 0 SoC at end of day
+        if dp[n,0]<=0:continue
+        for t in range(n-1,-1,-1):
+            a_=act[t,s]
+            if a_==1:q[ix[t]]=-gw;s-=1
+            elif a_==-1:q[ix[t]]=gw*eff;s+=1
     return q
 G=lambda a34,a23:dict(cap={'SE3-SE4':a34,'SE2-SE3':a23})
 def merge(*q):
@@ -46,20 +79,35 @@ M={'reactors':dict(extra={'SE3':want},cap={'SE3-SE4':RK34*ring,'SE2-SE3':RK23*ri
  'nordsyd':G(.6,2.05),'wind10':dict(extra={'SE3':cfw['SE3']*1.,'SE2':cfw['SE2']*1.}),
  'offshore':dict(extra={'SE4':off*.65}),'gas':dict(dispatch=[D(.5,gas)]),'solar':dict(extra={'SE4':X.s_SE4.values/.95*.5}),
  'smr':dict(extra={'SE3':np.full(T,1.255)},cap={'SE3-SE4':1.255*RK34/2,'SE2-SE3':1.255*RK23/2}),
- 'keep3':dict(extra={'SE3':-.5*nuc})} # keep3: what is lost if three of the six reactors close
+ # keep3: closing 3 of the 6 open reactors removes half of post-Step-1 nuclear output (nuc + want) and half of Ringhals line support
+ 'keep3':dict(extra={'SE3':-.5*(nuc+want)},cap={'SE3-SE4':-.5*RK34*(r_open+ring),'SE2-SE3':-.5*RK23*(r_open+ring)})}
 STEPS=[('0',[]),('1',['reactors','standby','lines1','saving']),('2',['homes','chp','batt2']),('5',['wind5','lines5','forest']),('10',['nordsyd','wind10'])]
 TEST={'1':['reactors','standby','lines1','saving'],'2':['homes','chp','batt2'],'5':['wind5','lines5','forest','offshore','gas','solar'],'10':['nordsyd','wind10','offshore','gas','smr'],'later':['keep3','smr']}
 grow=lambda t:dict(extra={z:-t*s/8.76 for z,s in(('SE1',.3),('SE2',.15),('SE3',.46),('SE4',.09))}) # t TWh a year of new use
-LIM={'SE3-SE4':1.7,'SE2-SE3':2.0} # total added room: up to 6,200 MW nominal SE3-SE4 and 8,300 SE2-SE3 (model starts from 4,500 and 6,300)
+# Total added room: up to 6,200 MW nominal SE3-SE4 (+1.7 GW) and 8,300 MW SE2-SE3 (+2.0 GW) before NordSyd;
+# once NordSyd (+2.05 GW) is included, SE2-SE3 rises to +4.05 GW (~10,350 MW total, matching the ~10,500 MW post-NordSyd limit).
+LIM={'SE3-SE4':1.7,'SE2-SE3':2.0}
 def run(q,flex=1.):
-    c={n:np.minimum(np.asarray(v,float)+np.zeros(T),4.05 if n=='SE2-SE3' and np.min(v)>=2.0 else LIM[n]) for n,v in q['cap'].items()};q=dict(q,cap=c)
-    r=m.run(extra=q['extra'],dispatch=q['dispatch'],cap=c,flex=flex);r['q']=q;return r
-def val(r0,r1): # system value of going from r0 to r1, million kr per window
+    c={}
+    for n,v in q['cap'].items():
+        arr=np.asarray(v,float)+np.zeros(T)
+        hi_lim=4.05 if n=='SE2-SE3' and np.min(arr)>=2.0 else LIM[n]
+        c[n]=np.clip(arr,-hi_lim,hi_lim)
+    q=dict(q,cap=c)
+    r=m.run(extra=q['extra'],dispatch=q['dispatch'],cap=c,flex=flex)
+    if r['unsolved']:raise RuntimeError(f"roadmap.run: {r['unsolved']} unsolved hours (max residual {r['residual']:.4f} GW)")
+    r['q']=q;return r
+def val(r0,r1): # system value of going from r0 to r1, million kr per window (uses realized flow delta & net spill)
     v=np.zeros(T);p0,p1=r0['p'],r1['p']
-    for z in m.Z:v+=(r1['used'][z]-r0['used'][z])*(p0[z]+p1[z])/2
+    for z in m.Z:
+        du=(r1['used'][z]-r1['spill'][z])-(r0['used'][z]-r0['spill'][z])
+        v+=du*(p0[z]+p1[z])/2
     for n in set(r0['q']['cap'])|set(r1['q']['cap']):
-        x,y=n.split('-');dc=np.asarray(r1['q']['cap'].get(n,0)-np.asarray(r0['q']['cap'].get(n,0)));g=m.SG[:,m.li[n]]
-        v+=dc*np.maximum(0,g*((p0[y]-p0[x])+(p1[y]-p1[x]))/2)
+        x,y=n.split('-')
+        dc=np.asarray(r1['q']['cap'].get(n,0))-np.asarray(r0['q']['cap'].get(n,0))
+        df=r1['flow'][n]-r0['flow'][n]
+        sm=((p0[y]-p0[x])+(p1[y]-p1[x]))/2
+        v+=np.where(dc>0,np.maximum(0.,df*sm),np.where(dc<0,np.minimum(0.,df*sm),0.))
     on=lambda r:[(d['gw']*np.clip(r['p']['SE4']-d['cost']+.5,0,1),d['cost']) for d in r['q']['dispatch']]
     pm=(p0['SE4']+p1['SE4'])/2
     v+=sum(g*(pm-c) for g,c in on(r1))-sum(g*(pm-c) for g,c in on(r0))
@@ -74,7 +122,10 @@ def job(a):
     for n,names in STEPS[1:]+[('later',['keep3','smr'])]:
         prev=run(merge(base,g(n)),flex)
         if kind=='grow' and GR[n]:out['levels']['nothing|'+n]=lvl(run(merge(g(n)),flex));out['levels'][n+'|before']=lvl(prev)
-        if n=='2':M['batt2']=dict(extra={'SE4':batt(prev['p']['SE4'],.5)})
+        if n=='2':
+            # Two-pass damped battery dispatch so schedule reflects its own price impact
+            b0=batt(prev['p']['SE4'],.5);r_b=run(merge(base,g(n),dict(extra={'SE4':b0})),flex)
+            M['batt2']=dict(extra={'SE4':batt(.5*(prev['p']['SE4']+r_b['p']['SE4']),.5)})
         for o in TEST[n] if n not in SKIP else []:
             r=run(merge(base,g(n),M[o]),flex);out['opt'][n+'|'+o]=dict(value=val(prev,r),lv=lvl(r),buy=buy(prev,r),bad=r['unsolved'])
         if n=='later':break
